@@ -1,1 +1,68 @@
 
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Candy Burst</title>
+  <meta name="theme-color" content="#ff4081">
+  <link rel="manifest" href="data:application/json,{%22name%22:%22Candy%20Burst%22,%22short_name%22:%22CandyBurst%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23ffffff%22,%22theme_color%22:%22%23ff4081%22,%22icons%22:[{%22src%22:%22https://i.imgur.com/8Qf4Y9K.png%22,%22sizes%22:%22512x512%22,%22type%22:%22image/png%22}]}">
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#fff0f5;display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;padding:20px}
+    h1{margin:0 0 10px;color:#ff4081}
+    #game{width:90vmin;max-width:500px;height:90vmin;max-height:500px;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.1);display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px}
+   .candy{border-radius:50%;cursor:pointer;transition:transform.1s}
+   .candy:active{transform:scale(.9)}
+    #shop{position:fixed;bottom:20px;background:#fff;padding:16px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.15);text-align:center}
+    button{background:#ff4081;color:#fff;border:none;padding:12px 20px;border-radius:12px;font-size:16px;margin:4px;cursor:pointer}
+    #diamonds{margin-top:8px;font-weight:bold;color:#ff4081}
+  </style>
+</head>
+<body>
+  <h1>Candy Burst 🍭</h1>
+  <div id="game"></div>
+  <div id="shop">
+    <b>Diamond Shop</b><br>
+    <button onclick="buy('starter_pack')">Starter 0.99€</button>
+    <button onclick="buy('value_pack')">Value 2.30€</button>
+    <button onclick="buy('mega_pack')">Mega 5.49€</button>
+    <div id="diamonds">Diamonds: 0</div>
+  </div>
+
+<script>
+// Draw visible candy board
+const game = document.getElementById('game');
+const colors = ['#ff4081','#42a5f5','#66bb6a','#ffca28','#ab47bc','#ffa726'];
+for(let i=0;i<64;i++){
+  const c = document.createElement('div');
+  c.className='candy';
+  c.style.background=colors[Math.floor(Math.random()*6)];
+  game.appendChild(c);
+}
+
+// Google Play Billing - PWABuilder injects window.TWA
+let diamonds = parseInt(localStorage.getItem('diamonds')||'0');
+document.getElementById('diamonds').textContent = 'Diamonds: '+diamonds;
+async function buy(sku) {
+  if (window.TWA) {
+    try {
+      await window.TWA.purchase(sku);
+      const add = sku==='starter_pack'?100:sku==='value_pack'?250:600;
+      diamonds += add;
+      localStorage.setItem('diamonds',diamonds);
+      document.getElementById('diamonds').textContent = 'Diamonds: '+diamonds;
+      alert('Success! Added '+add+' diamonds.');
+    } catch(e) { alert('Purchase cancelled or failed'); }
+  } else {
+    alert('Test mode: '+sku+' - will charge real money in the Play Store app');
+  }
+}
+
+// Service worker for PWABuilder
+if('serviceWorker' in navigator){
+  const sw = `self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(_=>caches.match(e.request))))`;
+  const blob = new Blob([sw], {type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob));
+}
+</script>
+</body>
+</html>
